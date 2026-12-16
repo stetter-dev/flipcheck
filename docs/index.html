@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FlipCheck — hire it before you buy inventory</title>
+<style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
+main{max-width:720px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:2.2rem;margin:.2em 0}.sub{color:#94a3b8;line-height:1.55}
+.card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:20px;margin:20px 0}
+label{display:block;font-size:.85rem;color:#94a3b8;margin:12px 0 4px}
+input,select{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:1rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+button{margin-top:18px;width:100%;padding:14px;border:0;border-radius:12px;background:#f59e0b;color:#111827;font-weight:700;font-size:1.05rem;cursor:pointer}
+pre{white-space:pre-wrap;line-height:1.55;background:#020617;border-radius:12px;padding:16px;min-height:120px}
+a{color:#fbbf24}.examples button{width:auto;padding:8px 12px;margin:6px 6px 0 0;background:#334155;color:#e2e8f0;font-size:.9rem}
+.small{font-size:.85rem;color:#94a3b8;line-height:1.5}
+</style></head><body><main>
+<p>Merry Shipmas 2026 · Fetch.ai Get your agent hired</p>
+<h1>FlipCheck</h1>
+<p class="sub">The agent you hire <b>before</b> you buy inventory. A ¥850 to ¥900 flip on Dewu looks profitable — until tech fees, operation fees, transfer fees and shipping subsidies come out. FlipCheck shows every deduction, your break-even sale price, the max buy price for a 15% ROI, and a blunt BUY / MARGINAL / PASS verdict. Deals under ¥30 profit auto-PASS: one return wipes them out.</p>
+<p>Chat with the live agent on ASI:One: <a href="https://asi1.ai/ai/flipcheck">asi1.ai/ai/flipcheck</a><br>
+Try the one-line prompt: <code>Nike Dunk Low buy 699 sell 999 on dewu</code></p>
+<div class="card">
+<div class="examples">
+<button onclick="preset('Nike Dunk Low',699,999,'dewu')">Nike Dunk 699-999 Dewu</button>
+<button onclick="preset('Sneakers',850,900,'dewu')">The 850-900 trap</button>
+<button onclick="preset('Li-Ning shoes',399,599,'dewu')">Li-Ning 399-599</button>
+<button onclick="preset('Vintage tee',40,90,'ebay')">eBay $40-$90</button>
+</div>
+<label>Product</label><input id="product" value="Nike Dunk Low">
+<div class="row"><div><label>Buy price</label><input id="buy" type="number" value="699"></div>
+<div><label>Sell price</label><input id="sell" type="number" value="999"></div></div>
+<label>Platform</label><select id="platform">
+<option value="dewu">Dewu (CNY)</option><option value="ebay">eBay (USD)</option>
+<option value="stockx">StockX (USD)</option></select>
+<button onclick="run()">Check this deal</button>
+<pre id="out">Press Check this deal — no login, runs entirely in your browser.</pre>
+</div>
+<p class="small">Same deterministic fee engine as the ASI:One agent (Dewu incl. Li-Ning/CAMEL brand surcharges, eBay, StockX). Fees are estimates compiled from seller documentation and first-hand merchant experience — verify against current platform terms before buying. Source: <a href="https://github.com/stetter-dev/flipcheck">github.com/stetter-dev/flipcheck</a></p>
+</main>
+<script>
+function fees(platform,sell,product){
+  const p=(product||'').toLowerCase();
+  if(platform==='dewu'){
+    if(p.includes('li-ning')||p.includes('lining')) return {'brand+platform fees (Li-Ning ~14%)':sell*.14,'operation+shipping':48};
+    if(p.includes('camel')) return {'brand+platform fees (CAMEL ~17%)':sell*.17,'operation+shipping':48};
+    return {'tech service fee 5% (15-249)':Math.min(Math.max(sell*.05,15),249),'operation fee':38,'transfer fee 1%':sell*.01,'shipping subsidy (est.)':10};
+  }
+  if(platform==='ebay')return{'final value fee ~13.25%':sell*.1325,'per-order fee':.30};
+  return{'transaction fee ~9%':sell*.09,'payment processing ~3%':sell*.03};
+}
+const net=(pl,s,pr)=>s-Object.values(fees(pl,s,pr)).reduce((a,b)=>a+b,0);
+function preset(pr,b,s,pl){product.value=pr;buy.value=b;sell.value=s;platform.value=pl;run();}
+function run(){
+  const pr=document.getElementById('product').value,pl=platform.value,b=+buy.value,s=+sell.value,ccy=pl==='dewu'?'CNY':'USD',f=fees(pl,s,pr),n=net(pl,s,pr),profit=n-b,roi=b?profit/b:0;
+  let lo=0,hi=Math.max(s*3,b*3,1);
+  for(let i=0;i<60;i++){const m=(lo+hi)/2;net(pl,m,pr)<b?lo=m:hi=m;}
+  const verdict=profit<30?'PASS':(roi<.08?'MARGINAL':'BUY');
+  const why=profit<0?'You lose money after fees — the headline spread is an illusion.':profit<30?'Profit under 30: one return or price dip wipes it out.':roi<.08?'Positive but thin ROI for inventory risk; negotiate down.':'Healthy spread after all platform deductions.';
+  out.textContent='FlipCheck: '+pr+' on '+pl+'\nBuy '+b.toFixed(2)+' '+ccy+' -> Sell '+s.toFixed(2)+' '+ccy+'\nPlatform deductions:\n'+Object.entries(f).map(([k,v])=>'  - '+k+': -'+v.toFixed(2)+' '+ccy).join('\n')+'\nYou actually receive: '+n.toFixed(2)+' '+ccy+'\nProfit: '+(profit>=0?'+':'')+profit.toFixed(2)+' '+ccy+' (ROI '+(roi*100).toFixed(1)+'%)\nBreak-even sale price: ~'+((lo+hi)/2).toFixed(2)+' '+ccy+'\nMax buy price for 15% ROI: '+(n/1.15).toFixed(2)+' '+ccy+'\nVerdict: '+verdict+'\n  - '+why;
+}
+run();
+</script></body></html>
