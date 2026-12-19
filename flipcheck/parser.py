@@ -14,7 +14,7 @@ BRANDS = ["nike", "adidas", "li-ning", "lining", "camel", "李宁", "骆驼"]
 
 def _num(text: str, keywords: list[str]) -> float | None:
     for kw in keywords:
-        m = re.search(kw + r"\s*[:=]?\s*[¥￥$€£]?\s*([\d,]+(?:\.\d+)?)", text, re.I)
+        m = re.search(kw + r"\s*[:=]?\s*[¥￥$€£]?\s*(-?[\d,]+(?:\.\d+)?)", text, re.I)
         if m:
             return float(m.group(1).replace(",", ""))
     return None

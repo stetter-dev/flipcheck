@@ -30,6 +30,8 @@ class DealReport:
     max_buy_price: float    # buy currency, for target ROI
     verdict: str            # BUY / MARGINAL / PASS
     reasons: list = field(default_factory=list)
+    min_profit: float = 30.0
+    target_roi: float = 0.15
 
     def render(self) -> str:
         lines = [
@@ -48,7 +50,10 @@ class DealReport:
             f"Profit: {self.profit:+,.2f} {self.sell_currency} "
             f"(ROI {self.roi:+.1%}, margin {self.margin:+.1%})",
             f"Break-even sale price: ~{self.breakeven_sell:,.2f} {self.sell_currency}",
-            f"Max buy price for 15% ROI: {self.max_buy_price:,.2f} {self.buy_currency}",
+            f"Max buy price for {self.target_roi:.0%} ROI: {self.max_buy_price:,.2f} {self.buy_currency}",
+            f"BUY rule: profit at least {self.min_profit:,.0f} {self.sell_currency} "
+            f"and ROI at least 8%; {self.target_roi:.0%} is only the target ROI "
+            "behind the max buy price, not the BUY threshold.",
             f"Verdict: {self.verdict}",
         ]
         lines += [f"  • {r}" for r in self.reasons]
@@ -69,6 +74,16 @@ def analyze(
     min_profit: float = 30.0,
     target_roi: float = 0.15,
 ) -> DealReport:
+    # Reject nonsense inputs at the edge (peer feedback, v2): a negative
+    # buy price used to sail through and produce absurd profit/ROI.
+    if buy_price is None or buy_price <= 0:
+        raise ValueError("Buy price must be greater than 0 — check the price you entered.")
+    if sell_price is None or sell_price <= 0:
+        raise ValueError("Sell price must be greater than 0 — check the price you entered.")
+    if fx_rate <= 0:
+        raise ValueError("FX rate must be greater than 0.")
+    if shipping < 0:
+        raise ValueError("Shipping cannot be negative.")
     fees = compute(platform, sell_price, brand)
     cost_sell = buy_price * fx_rate
     profit = fees.net - shipping - cost_sell

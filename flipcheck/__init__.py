@@ -15,5 +15,8 @@ def check(text: str) -> str:
             "I'll deduct platform fees and tell you BUY or PASS."
         )
     fx, source = fx_rate(kw["buy_currency"], kw["sell_currency"])
-    report = analyze(fx_rate=fx, **kw)
+    try:
+        report = analyze(fx_rate=fx, **kw)
+    except ValueError as e:
+        return f"⚠️ {e}"
     return report.render() + f"\n(FX source: {source}; fees are estimates — verify before buying.)"
