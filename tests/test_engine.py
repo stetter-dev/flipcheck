@@ -39,6 +39,26 @@ def test_check_renders():
     assert "Verdict:" in out and "Profit:" in out
 
 
+
+def test_rejects_nonpositive_prices():
+    for kw in ({"buy_price": -100, "sell_price": 1000},
+               {"buy_price": 0, "sell_price": 1000},
+               {"buy_price": 500, "sell_price": 0},
+               {"buy_price": 500, "sell_price": -1000}):
+        try:
+            analyze(**kw)
+        except ValueError:
+            continue
+        raise AssertionError(f"expected ValueError for {kw}")
+    assert "greater than 0" in check("buy -100 sell 1000 on dewu")
+
+
+def test_render_states_buy_rule():
+    out = analyze(buy_price=500, sell_price=1000, platform="dewu").render()
+    assert "BUY rule: profit at least 30 CNY and ROI at least 8%" in out
+    assert "15% is only the target ROI" in out
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):
