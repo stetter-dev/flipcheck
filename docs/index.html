@@ -12,6 +12,8 @@ input,select{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;bo
 .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 button{margin-top:18px;width:100%;padding:14px;border:0;border-radius:12px;background:#f59e0b;color:#111827;font-weight:700;font-size:1.05rem;cursor:pointer}
 pre{white-space:pre-wrap;line-height:1.55;background:#020617;border-radius:12px;padding:16px;min-height:120px}
+pre.flash{animation:flash 1.2s ease-out}
+@keyframes flash{0%{background:#78350f;box-shadow:0 0 0 3px #f59e0b}100%{background:#020617;box-shadow:none}}
 a{color:#fbbf24}.examples button{width:auto;padding:8px 12px;margin:6px 6px 0 0;background:#334155;color:#e2e8f0;font-size:.9rem}
 .small{font-size:.85rem;color:#94a3b8;line-height:1.5}
 </style></head><body><main>
@@ -28,8 +30,8 @@ Try the one-line prompt: <code>Nike Dunk Low buy 699 sell 999 on dewu</code></p>
 <button onclick="preset('Vintage tee',40,90,'ebay')">eBay $40-$90</button>
 </div>
 <label>Product</label><input id="product" value="Nike Dunk Low">
-<div class="row"><div><label>Buy price</label><input id="buy" type="number" value="699"></div>
-<div><label>Sell price</label><input id="sell" type="number" value="999"></div></div>
+<div class="row"><div><label>Buy price</label><input id="buy" type="number" min="0" step="any" value="699"></div>
+<div><label>Sell price</label><input id="sell" type="number" min="0" step="any" value="999"></div></div>
 <label>Platform</label><select id="platform">
 <option value="dewu">Dewu (CNY)</option><option value="ebay">eBay (USD)</option>
 <option value="stockx">StockX (USD)</option></select>
@@ -51,13 +53,17 @@ function fees(platform,sell,product){
 }
 const net=(pl,s,pr)=>s-Object.values(fees(pl,s,pr)).reduce((a,b)=>a+b,0);
 function preset(pr,b,s,pl){product.value=pr;buy.value=b;sell.value=s;platform.value=pl;run();}
+function show(text){out.textContent=text;out.classList.remove('flash');void out.offsetWidth;out.classList.add('flash');}
 function run(){
-  const pr=document.getElementById('product').value,pl=platform.value,b=+buy.value,s=+sell.value,ccy=pl==='dewu'?'CNY':'USD',f=fees(pl,s,pr),n=net(pl,s,pr),profit=n-b,roi=b?profit/b:0;
+  const pr=document.getElementById('product').value,pl=platform.value,b=+buy.value,s=+sell.value,ccy=pl==='dewu'?'CNY':'USD';
+  if(!isFinite(b)||b<=0){show('⚠️ Buy price must be greater than 0 — check the price you entered.');return;}
+  if(!isFinite(s)||s<=0){show('⚠️ Sell price must be greater than 0 — check the price you entered.');return;}
+  const f=fees(pl,s,pr),n=net(pl,s,pr),profit=n-b,roi=profit/b;
   let lo=0,hi=Math.max(s*3,b*3,1);
   for(let i=0;i<60;i++){const m=(lo+hi)/2;net(pl,m,pr)<b?lo=m:hi=m;}
   const verdict=profit<30?'PASS':(roi<.08?'MARGINAL':'BUY');
   const why=profit<0?'You lose money after fees — the headline spread is an illusion.':profit<30?'Profit under 30: one return or price dip wipes it out.':roi<.08?'Positive but thin ROI for inventory risk; negotiate down.':'Healthy spread after all platform deductions.';
-  out.textContent='FlipCheck: '+pr+' on '+pl+'\nBuy '+b.toFixed(2)+' '+ccy+' -> Sell '+s.toFixed(2)+' '+ccy+'\nPlatform deductions:\n'+Object.entries(f).map(([k,v])=>'  - '+k+': -'+v.toFixed(2)+' '+ccy).join('\n')+'\nYou actually receive: '+n.toFixed(2)+' '+ccy+'\nProfit: '+(profit>=0?'+':'')+profit.toFixed(2)+' '+ccy+' (ROI '+(roi*100).toFixed(1)+'%)\nBreak-even sale price: ~'+((lo+hi)/2).toFixed(2)+' '+ccy+'\nMax buy price for 15% ROI: '+(n/1.15).toFixed(2)+' '+ccy+'\nVerdict: '+verdict+'\n  - '+why;
+  show('FlipCheck: '+pr+' on '+pl+'\nBuy '+b.toFixed(2)+' '+ccy+' -> Sell '+s.toFixed(2)+' '+ccy+'\nPlatform deductions:\n'+Object.entries(f).map(([k,v])=>'  - '+k+': -'+v.toFixed(2)+' '+ccy).join('\n')+'\nYou actually receive: '+n.toFixed(2)+' '+ccy+'\nProfit: '+(profit>=0?'+':'')+profit.toFixed(2)+' '+ccy+' (ROI '+(roi*100).toFixed(1)+'%)\nBreak-even sale price: ~'+((lo+hi)/2).toFixed(2)+' '+ccy+'\nMax buy price for 15% ROI: '+(n/1.15).toFixed(2)+' '+ccy+'\nBUY rule: profit at least 30 '+ccy+' and ROI at least 8%; 15% is only the target ROI behind the max buy price, not the BUY threshold.\nVerdict: '+verdict+'\n  - '+why+'\n(updated just now)');
 }
 run();
 </script></body></html>
